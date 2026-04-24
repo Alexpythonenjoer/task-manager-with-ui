@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Менеджер задач</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; }
+        input, select, button { padding: 8px; margin: 4px 0; width: 100%; box-sizing: border-box; }
+        .task { border: 1px solid #ccc; padding: 10px; margin: 8px 0; border-radius: 4px; }
+        .error { color: red; }
+    </style>
+</head>
+<body>
+    <h1>Список задач</h1>
+    <div>
+        <h3>Добавить задачу</h3>
+        <input type="text" id="title" placeholder="Название (обязательно)" required>
+        <input type="text" id="description" placeholder="Описание (необязательно)">
+        <select id="status">
+            <option value="new">new</option>
+            <option value="in_progress">in_progress</option>
+            <option value="done">done</option>
+        </select>
+        <button onclick="createTask()">Создать</button>
+        <p id="error" class="error"></p>
+    </div>
+    <hr>
+    <div id="tasks"></div>
+
+    <script>
+        const API = '/tasks/';
+
+        async function loadTasks() {
+            const res = await fetch(API);
+            const tasks = await res.json();
+            const container = document.getElementById('tasks');
+            container.innerHTML = tasks.map(t => `
+                <div class="task">
+                    <strong>#${t.id}</strong> ${t.title} — <em>${t.status}</em><br>
+                    <small>${t.description || ''}</small>
+                </div>
+            `).join('');
+        }
+
+        async function createTask() {
+            const title = document.getElementById('title').value.trim();
+            const description = document.getElementById('description').value.trim();
+            const status = document.getElementById('status').value;
+            const errorEl = document.getElementById('error');
+            errorEl.textContent = '';
+
+            if (!title) {
+                errorEl.textContent = 'Название обязательно';
+                return;
+            }
+
+            const res = await fetch(API, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title, description: description || null, status })
+            });
+
+            if (!res.ok) {
+                const err = await res.json();
+                errorEl.textContent = 'Ошибка: ' + JSON.stringify(err.detail);
+                return;
+            }
+
+            document.getElementById('title').value = '';
+            document.getElementById('description').value = '';
+            document.getElementById('status').value = 'new';
+            loadTasks();
+        }
+
+        loadTasks();
+    </script>
+</body>
+</html>
